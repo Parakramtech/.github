@@ -1,4 +1,4 @@
-# 🚀 Parakram Technologies
+# :rocket: Parakram Technologies
 
 **Turn every business into a digital powerhouse.** Parakram builds AI-powered products that help SMBs discover, engage, and convert customers — and turn any Windows laptop into a production server.
 
@@ -9,7 +9,7 @@
 | Product | What It Does | Status |
 |---------|-------------|--------|
 | **Parakram Leads** | AI lead gen + multi-channel outreach (Email, WhatsApp, LinkedIn) | 🟢 Live |
-| **Parakram VPS for Windows** | One-click Windows laptop → VPS with Cloudflare Tunnel | 🟡 Beta |
+| **Parakram VPS for Windows** | One-click Windows laptop to VPS with Cloudflare Tunnel | 🟡 Beta |
 | **Parakram Websites** | AI-built sales websites with built-in lead capture | 🔧 Building |
 | **Parakram Store** | SaaS product store with subscription management | 🟢 Live |
 | **Parakram Digital Scorecard** | Viral shareable website audit + growth recommendations | 🟢 Live |
@@ -40,7 +40,7 @@
 | WhatsApp | Baileys (self-hosted Node.js bridge) |
 | Scraping | Playwright, httpx, BeautifulSoup |
 | Infrastructure | Docker Compose, Nginx, Cloudflare (Workers, Tunnel, Pages) |
-| CI/CD | GitHub Actions → ghcr.io → VPS / Cloudflare Pages |
+| CI/CD | GitHub Actions -> ghcr.io -> VPS / Cloudflare Pages |
 | VPS Installer | Python / customtkinter (Windows EXE) |
 | Mobile | Flutter / Dart (Parakram Manager) |
 

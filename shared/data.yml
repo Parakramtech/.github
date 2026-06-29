@@ -1,0 +1,375 @@
+organization:
+  name: Parakram Technologies
+  tagline: "Turn every business into a digital powerhouse."
+  description: >-
+    Parakram Technologies builds AI-powered SaaS products that help SMBs
+    acquire customers and manage their digital presence. We also build
+    infrastructure products (VPS, WhatsApp bridge) that power the ecosystem.
+  mission: "Democratize AI-powered sales infrastructure for every business on the planet."
+  github_url: "https://github.com/Parakramtech"
+
+  core_values:
+    - label: "Dogfood everything"
+      detail: "We use our own products to acquire customers (see: Parakram Growth Agent)"
+    - label: "Viral by design"
+      detail: "Every product has a built-in sharing mechanism (scorecards, URLs, game scores)"
+    - label: "Zero-cost AI"
+      detail: "We prefer Groq (free) over GPT-4o (paid) wherever quality matches"
+    - label: "Edge over cloud"
+      detail: "We turn users' hardware into servers (VPS for Windows)"
+    - label: "Ship and iterate"
+      detail: "MVP first, polish later, test always"
+
+  repos:
+    - name: "Parakramtech/Parakram-Leads"
+      visibility: Private
+      purpose: "Core lead intelligence platform (monorepo)"
+    - name: "Parakramtech/.github"
+      visibility: Public
+      purpose: "Org profile, agent context, shared config"
+    - name: "Parakramtech/Varshini"
+      visibility: Private
+      purpose: "Learner project (archived)"
+
+  people:
+    - handle: "@varshinicb1"
+      role: "Founder, admin of all repos"
+
+urls:
+  brand_site: "https://getparakram.in"
+  app: "https://leads.getparakram.in"
+  api_base: "https://leads.getparakram.in/api/v1"
+  api_local: "http://localhost:8000/api/v1"
+
+products:
+  - id: leads
+    name: "Parakram Leads"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "monorepo — backend + frontend + infra"
+    short_description: "AI lead gen + multi-channel outreach (Email, WhatsApp, LinkedIn)"
+    long_description: >-
+      AI-powered B2B lead generation and outreach automation. Finds businesses
+      without digital presence, analyzes their gaps, and reaches out via
+      Email/WhatsApp/LinkedIn with personalized messages.
+    modules:
+      - name: Lead Discovery
+        path: "backend/app/services/scraper.py"
+        purpose: "Google Maps, JustDial, DuckDuckGo scraping"
+      - name: Lead Analysis
+        path: "backend/app/services/lead_scorer.py"
+        purpose: "Website quality, digital maturity, opportunity scoring"
+      - name: AI Analysis
+        path: "backend/app/services/lead_intelligence.py"
+        purpose: "GPT-4o business insights, solution generation"
+      - name: Outreach
+        path: "backend/app/services/outreach_generator.py"
+        purpose: "AI message generation per channel"
+      - name: Communication
+        path: "backend/app/services/communicator.py"
+        purpose: "Send via Email SMTP, WhatsApp API"
+      - name: Response Tracking
+        path: "backend/app/services/response_intelligence.py"
+        purpose: "Sentiment analysis, intent detection"
+      - name: Alerts
+        path: "backend/app/services/whatsapp_alert.py"
+        purpose: "Real-time lead reply alerts (WhatsApp + Email fallback)"
+      - name: Store
+        path: "backend/app/api/v1/store.py"
+        purpose: "SaaS product store with subscriptions"
+      - name: VPS Subscription
+        path: "backend/app/api/v1/vps_subscription.py"
+        purpose: "VPS license management + Razorpay"
+      - name: Growth Agent
+        path: "backend/agents/parakram_growth_agent.py"
+        purpose: "Autonomous customer acquisition via Groq"
+
+  - id: vps
+    name: "Parakram VPS for Windows"
+    status: beta
+    status_emoji: "\U0001F7E1"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "under `windows-vps/`"
+    short_description: "One-click Windows laptop to VPS with Cloudflare Tunnel"
+    long_description: >-
+      Turn any Windows laptop into a production VPS with one click. Installs
+      OpenSSH, Cloudflare Tunnel, web dashboard, and auto-start.
+    key_files:
+      - path: "windows-vps/installer/app.py"
+        purpose: "Main installer app (customtkinter GUI, Apple-style theme)"
+      - path: "windows-vps/installer/core/setup_engine.py"
+        purpose: "Core automation logic"
+      - path: "windows-vps/installer/core/api_client.py"
+        purpose: "Backend API communication"
+      - path: "windows-vps/installer/theme.py"
+        purpose: "Black/white/metallic gold theme"
+      - path: "windows-vps/setup-vps.ps1"
+        purpose: "PowerShell automation (legacy)"
+      - path: "windows-vps/installer/build.py"
+        purpose: "EXE build script (PyInstaller)"
+    monetization: "Free (1 VPS) / Edge $9/mo (5 VPS) / Fleet $49/mo (unlimited)"
+
+  - id: websites
+    name: "Parakram Websites"
+    status: building
+    status_emoji: "\U0001F527"
+    short_description: "AI-built sales websites with built-in lead capture"
+    long_description: >-
+      In development. AI-generated sales websites with built-in lead capture
+      forms, WhatsApp integration, and SEO optimization.
+
+  - id: store
+    name: "Parakram Store"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "backend API under `backend/app/api/v1/store.py`, frontend on brand site"
+    short_description: "SaaS product store with subscription management"
+    long_description: >-
+      SaaS product store front on the brand site. Lists all Parakram products
+      with pricing tiers, features, screenshots, and CTA links.
+    brand_site_page: "Design Parakram Ecosystem Website (1)/src/app/pages/StorePage.tsx"
+    api_routes:
+      - method: GET
+        path: "/api/v1/store/dashboard"
+        purpose: "Dashboard counts"
+      - method: GET
+        path: "/api/v1/store/categories"
+        purpose: "List categories"
+      - method: POST
+        path: "/api/v1/store/categories"
+        purpose: "Create category"
+      - method: GET
+        path: "/api/v1/store/products"
+        purpose: "List products (paginated, filterable)"
+      - method: POST
+        path: "/api/v1/store/products"
+        purpose: "Create product with tiers"
+      - method: GET
+        path: "/api/v1/store/products/{id}"
+        purpose: "Get product detail"
+      - method: PATCH
+        path: "/api/v1/store/products/{id}"
+        purpose: "Update product"
+      - method: DELETE
+        path: "/api/v1/store/products/{id}"
+        purpose: "Soft-delete product"
+      - method: POST
+        path: "/api/v1/store/products/{id}/screenshots"
+        purpose: "Upload screenshot (10MB limit, image only)"
+
+  - id: scorecard
+    name: "Parakram Digital Scorecard"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "under `backend/agents/`"
+    short_description: "Viral shareable website audit + growth recommendations"
+    long_description: >-
+      Viral shareable website audit tool. Grades businesses A+ to F across 8
+      dimensions. Each scorecard is an OG-ready HTML card with a shareable URL.
+    key_files:
+      - path: "backend/agents/digital_scorecard.py"
+        purpose: "Scorecard generator"
+      - path: "backend/agents/parakram_growth_agent.py"
+        purpose: "Scorecard distribution via outreach"
+    viral_loop: >-
+      Grade A/B -> owner shares proudly -> competitors see -> they want one too.
+      Grade D/F -> owner contacts Parakram to fix it.
+
+  - id: whatsapp_bridge
+    name: "Parakram WhatsApp Bridge"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "under `whatsapp-bridge/`"
+    short_description: "Self-hosted WhatsApp messaging via Baileys"
+    long_description: >-
+      Self-hosted WhatsApp messaging bridge using Baileys (WebSocket-based
+      WhatsApp Web protocol). Enables personal WhatsApp number outreach without
+      official Business API fees.
+    stack: "Node.js, Express, Baileys, QR Code"
+    key_file: "whatsapp-bridge/src/index.ts"
+    endpoints:
+      - method: GET
+        path: "/qr"
+        purpose: "Get current QR as JSON"
+      - method: GET
+        path: "/qr/image"
+        purpose: "Get QR as PNG image"
+      - method: GET
+        path: "/status"
+        purpose: "Connection status"
+      - method: POST
+        path: "/send"
+        purpose: "Send WhatsApp message"
+      - method: POST
+        path: "/disconnect"
+        purpose: "Disconnect session"
+    port: "4000 (internally), proxied via Nginx at `/ws`"
+
+  - id: quest
+    name: "Parakram's Quest"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "brand site — embedded game"
+    short_description: "Brand awareness game (Mario-style platformer)"
+    long_description: >-
+      Mario-style 2D platformer game built with Kaboom.js. Brand awareness tool
+      embedded in the Parakram brand site. Players collect "leads" coins, avoid
+      obstacles, reach the flag.
+    location: "Brand site game page (temporary, will move to dedicated subdomain)"
+
+  - id: growth_agent
+    name: "Parakram Growth Agent"
+    status: live
+    status_emoji: "\U0001F7E2"
+    repo: "Parakramtech/Parakram-Leads"
+    repo_note: "under `backend/agents/`"
+    short_description: "Autonomous AI that acquires customers for Parakram"
+    long_description: >-
+      Autonomous AI agent that uses Parakram's own platform to acquire customers.
+      Runs on Celery Beat every 8 hours.
+    flow: "Discover -> Analyze digital gaps -> Generate personalized outreach -> Create lead in system -> Generate viral scorecard"
+    differentiator: "Uses Groq (free, llama-3.3-70b) instead of GPT-4o for zero-cost AI operations."
+    cli: "python backend/run_growth_agent.py --location Bangalore --leads 30"
+
+tech_stack:
+  leads:
+    label: "Parakram Leads (Monolith)"
+    technologies:
+      - layer: Backend
+        tech: "Python 3.12, FastAPI, SQLAlchemy 2.0 (async), asyncpg"
+      - layer: Frontend
+        tech: "Next.js 14 (React 18), Tailwind CSS, TypeScript"
+      - layer: Database
+        tech: "PostgreSQL 16 (alpine)"
+      - layer: Cache
+        tech: "Redis 7 (alpine)"
+      - layer: Queue
+        tech: "Celery 5.4 + Redis"
+      - layer: AI
+        tech: "OpenAI GPT-4o, Groq (llama-3.3-70b-versatile)"
+      - layer: Scraping
+        tech: "Playwright, httpx, BeautifulSoup"
+      - layer: Auth
+        tech: "JWT (HS256, python-jose)"
+      - layer: WhatsApp
+        tech: "Baileys (Node.js bridge on port 4000)"
+      - layer: Deploy
+        tech: "Docker Compose, Nginx reverse proxy"
+      - layer: CI/CD
+        tech: "GitHub Actions -> ghcr.io -> VPS"
+      - layer: Tests
+        tech: "pytest (async), hypothesis, Faker"
+
+  vps:
+    label: "Parakram VPS for Windows"
+    technologies:
+      - layer: Language
+        tech: "Python 3.11+"
+      - layer: GUI
+        tech: "customtkinter (black/white/gold theme)"
+      - layer: Build
+        tech: "PyInstaller (signed EXE)"
+      - layer: Auth
+        tech: "Google Sign-In (OAuth 2.0)"
+      - layer: Payments
+        tech: "Razorpay (UPI, cards, netbanking)"
+      - layer: Tunnel
+        tech: "Cloudflare Tunnel (cloudflared binary)"
+      - layer: SSH
+        tech: "OpenSSH Server (Windows feature)"
+      - layer: Dashboard
+        tech: "PowerShell HttpListener + HTML5/CSS3/JS"
+
+  whatsapp_bridge:
+    label: "Parakram WhatsApp Bridge"
+    technologies:
+      - layer: Runtime
+        tech: "Node.js 18+"
+      - layer: Framework
+        tech: "Express.js"
+      - layer: Library
+        tech: "@whiskeysockets/baileys (WhatsApp Web protocol)"
+      - layer: Features
+        tech: "QR auth, message send, connection state, auto-reconnect"
+      - layer: Deploy
+        tech: "Docker container, port 4000"
+
+  manager:
+    label: "Parakram Manager (Mobile — Building)"
+    technologies:
+      - layer: Framework
+        tech: "Flutter 3.44 / Dart 3.12"
+      - layer: State
+        tech: "Provider"
+      - layer: Local DB
+        tech: "Sembast (with Firestore sync planned)"
+      - layer: Auth
+        tech: "JWT + flutter_secure_storage"
+      - layer: Features
+        tech: "Store manager, lead ops, OpenCode chat bridge, settings"
+      - layer: Platforms
+        tech: "Android + Windows (cross-platform)"
+
+  # Summary for profile README (high-level layers across all products)
+  summary:
+    - layer: Backend API
+      tech: "Python / FastAPI / PostgreSQL 16 / Redis 7"
+    - layer: Frontend
+      tech: "Next.js 14 / React / Tailwind CSS"
+    - layer: Task Queue
+      tech: "Celery 5.4 + Redis broker"
+    - layer: AI
+      tech: "OpenAI GPT-4o, Groq (llama-3.3-70b), Claude"
+    - layer: WhatsApp
+      tech: "Baileys (self-hosted Node.js bridge)"
+    - layer: Scraping
+      tech: "Playwright, httpx, BeautifulSoup"
+    - layer: Infrastructure
+      tech: "Docker Compose, Nginx, Cloudflare (Workers, Tunnel, Pages)"
+    - layer: CI/CD
+      tech: "GitHub Actions -> ghcr.io -> VPS / Cloudflare Pages"
+    - layer: VPS Installer
+      tech: "Python / customtkinter (Windows EXE)"
+    - layer: Mobile
+      tech: "Flutter / Dart (Parakram Manager)"
+
+infrastructure:
+  vps: "Oracle Cloud Free Tier (4 OCPU, 24GB RAM, Ubuntu 22.04)"
+  brand_site: "Cloudflare Pages (getparakram.in)"
+  cdn: "Cloudflare (proxied DNS)"
+  tunnel: "Cloudflare Tunnel for Windows VPS products"
+  registry: "GitHub Container Registry (ghcr.io)"
+
+design_system:
+  colors:
+    background: "#0a0a0a"
+    surface: "#1a1a1a"
+    surface_2: "#2a2a2a"
+    accent: "#d4a844"
+    accent_hover: "#e6b85c"
+    text_primary: "#ffffff"
+    text_secondary: "#aaaaaa"
+    danger: "#ff4444"
+    success: "#44cc44"
+  color_labels:
+    background: "near-black"
+    surface: "card backgrounds"
+    surface_2: "elevated surfaces"
+    accent: "metallic gold"
+    accent_hover: "gold hover"
+
+deployment:
+  secrets:
+    - name: "CLOUDFLARE_API_TOKEN"
+      used_by: "Brand site deploy"
+    - name: "VPS_HOST"
+      used_by: "VPS deploy"
+    - name: "VPS_USER"
+      used_by: "VPS deploy"
+    - name: "VPS_SSH_KEY"
+      used_by: "VPS deploy"

@@ -51,6 +51,7 @@ Democratize AI-powered sales infrastructure for every business on the planet.
 
 ## 2. Complete Product Catalog
 
+
 ### 2.1 Parakram Leads (🟢 Live)
 **Repo:** `Parakramtech/Parakram-Leads` (monorepo — backend + frontend + infra)
 
@@ -96,7 +97,8 @@ Turn any Windows laptop into a production VPS with one click. Installs OpenSSH, 
 ---
 
 ### 2.3 Parakram Websites (🔧 Building)
-**Status:** In development. AI-generated sales websites with built-in lead capture forms, WhatsApp integration, and SEO optimization.
+
+In development. AI-generated sales websites with built-in lead capture forms, WhatsApp integration, and SEO optimization.
 
 ---
 
@@ -128,10 +130,12 @@ SaaS product store front on the brand site. Lists all Parakram products with pri
 Viral shareable website audit tool. Grades businesses A+ to F across 8 dimensions. Each scorecard is an OG-ready HTML card with a shareable URL.
 
 **Key Files:**
-- `backend/agents/digital_scorecard.py` — Scorecard generator
-- `backend/agents/parakram_growth_agent.py` — Scorecard distribution via outreach
+| File | Purpose |
+|------|---------|
+| `backend/agents/digital_scorecard.py` | Scorecard generator |
+| `backend/agents/parakram_growth_agent.py` | Scorecard distribution via outreach |
 
-**Viral loop:** Grade A/B → owner shares proudly → competitors see → they want one too. Grade D/F → owner contacts Parakram to fix it.
+**Viral loop:** Grade A/B -> owner shares proudly -> competitors see -> they want one too. Grade D/F -> owner contacts Parakram to fix it.
 
 ---
 
@@ -171,7 +175,7 @@ Mario-style 2D platformer game built with Kaboom.js. Brand awareness tool embedd
 
 Autonomous AI agent that uses Parakram's own platform to acquire customers. Runs on Celery Beat every 8 hours.
 
-**Flow:** Discover → Analyze digital gaps → Generate personalized outreach → Create lead in system → Generate viral scorecard
+**Flow:** Discover -> Analyze digital gaps -> Generate personalized outreach -> Create lead in system -> Generate viral scorecard
 
 **Key Differentiator:** Uses Groq (free, llama-3.3-70b) instead of GPT-4o for zero-cost AI operations.
 
@@ -238,18 +242,18 @@ api/v1/{resource}.py        → HTTP layer (validate + delegate)
 ### Parakram Leads (Monolith)
 
 ```
-Backend:  Python 3.12, FastAPI, SQLAlchemy 2.0 (async), asyncpg
-Frontend: Next.js 14 (React 18), Tailwind CSS, TypeScript
-Database: PostgreSQL 16 (alpine)
-Cache:    Redis 7 (alpine)
-Queue:    Celery 5.4 + Redis
-AI:       OpenAI GPT-4o, Groq (llama-3.3-70b-versatile)
-Scraping: Playwright, httpx, BeautifulSoup
-Auth:     JWT (HS256, python-jose)
-WhatsApp: Baileys (Node.js bridge on port 4000)
-Deploy:   Docker Compose, Nginx reverse proxy
-CI/CD:    GitHub Actions → ghcr.io → VPS
-Tests:    pytest (async), hypothesis, Faker
+Backend:   Python 3.12, FastAPI, SQLAlchemy 2.0 (async), asyncpg
+Frontend:  Next.js 14 (React 18), Tailwind CSS, TypeScript
+Database:  PostgreSQL 16 (alpine)
+Cache:     Redis 7 (alpine)
+Queue:     Celery 5.4 + Redis
+AI:        OpenAI GPT-4o, Groq (llama-3.3-70b-versatile)
+Scraping:  Playwright, httpx, BeautifulSoup
+Auth:      JWT (HS256, python-jose)
+WhatsApp:  Baileys (Node.js bridge on port 4000)
+Deploy:    Docker Compose, Nginx reverse proxy
+CI/CD:     GitHub Actions -> ghcr.io -> VPS
+Tests:     pytest (async), hypothesis, Faker
 ```
 
 ### Parakram VPS for Windows
@@ -275,7 +279,7 @@ Features:  QR auth, message send, connection state, auto-reconnect
 Deploy:    Docker container, port 4000
 ```
 
-### Parakram Manager (Mobile — 🔧 Building)
+### Parakram Manager (Mobile — Building)
 
 ```
 Framework: Flutter 3.44 / Dart 3.12
@@ -327,15 +331,15 @@ Platforms: Android + Windows (cross-platform)
 
 ### Colors (Dark Premium Theme)
 ```
-Background:   #0a0a0a (near-black)
-Surface:      #1a1a1a (card backgrounds)
-Surface-2:    #2a2a2a (elevated surfaces)
-Accent:       #d4a844 (metallic gold)
-Accent-Hover: #e6b85c (gold hover)
-Text-Primary: #ffffff
-Text-Secondary:#aaaaaa
-Danger:       #ff4444
-Success:      #44cc44
+Background:    #0a0a0a (near-black)
+Surface:       #1a1a1a (card backgrounds)
+Surface-2:     #2a2a2a (elevated surfaces)
+Accent:        #d4a844 (metallic gold)
+Accent-Hover:  #e6b85c (gold hover)
+Text-Primary:  #ffffff ()
+Text-Secondary: #aaaaaa ()
+Danger:        #ff4444 ()
+Success:       #44cc44 ()
 ```
 
 ### Brand Site (getparakram.in)
@@ -450,8 +454,9 @@ GitHub Push (main)
 | Secret | Used By |
 |--------|---------|
 | `CLOUDFLARE_API_TOKEN` | Brand site deploy |
-| `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` | VPS deploy |
-
+| `VPS_HOST` | VPS deploy |
+| `VPS_USER` | VPS deploy |
+| `VPS_SSH_KEY` | VPS deploy |
 ### Docker Images
 - Tagged with `latest` and `<commit-sha>`
 - Stored in `ghcr.io/parakramtech/parakram-leads-*`

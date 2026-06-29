@@ -1,0 +1,501 @@
+# {{ org.name }} — AI Agent Knowledge Base
+
+*You are the guardian of the Parakram ecosystem. This document is your complete context for building, maintaining, and improving any Parakram product.*
+
+---
+
+## Table of Contents
+
+1. [Organization Overview](#1-organization-overview)
+2. [Complete Product Catalog](#2-complete-product-catalog)
+3. [Shared Architecture & Patterns](#3-shared-architecture--patterns)
+4. [Tech Stack Per Product](#4-tech-stack-per-product)
+5. [Code Conventions](#5-code-conventions)
+6. [Design System](#6-design-system)
+7. [Development Workflow](#7-development-workflow)
+8. [Testing Philosophy](#8-testing-philosophy)
+9. [Deployment](#9-deployment)
+10. [API Design](#10-api-design)
+11. [Security Rules](#11-security-rules)
+12. [Repository Map](#12-repository-map)
+
+---
+
+## 1. Organization Overview
+
+{{ org.description }}
+
+### Mission
+{{ org.mission }}
+
+### Core Values
+{% for v in org.core_values -%}
+- **{{ v.label }}** — {{ v.detail }}
+{% endfor %}
+
+### Organization Repos
+
+| Repo | Visibility | Purpose |
+|------|-----------|---------|
+{% for r in org.repos -%}
+| `{{ r.name }}` | {{ r.visibility }} | {{ r.purpose }} |
+{% endfor %}
+
+### Key People
+{% for p in org.people -%}
+- **{{ p.handle }}** — {{ p.role }}
+{% endfor %}
+- *New members join via organization invite from varshinicb1*
+
+---
+
+## 2. Complete Product Catalog
+
+{% for p in products %}
+
+### 2.{{ loop.index }} {{ p.name }} ({{ p.status_emoji }} {{ status_label[p.status] }})
+{% if p.repo is defined %}
+**Repo:** `{{ p.repo }}` ({{ p.repo_note }})
+{% endif %}
+
+{{ p.long_description }}
+{% if p.modules is defined %}
+
+**Key Modules:**
+| Module | Path | Purpose |
+|--------|------|---------|
+{% for m in p.modules -%}
+| {{ m.name }} | `{{ m.path }}` | {{ m.purpose }} |
+{% endfor %}
+
+**Live URLs:**
+- App: {{ urls.app }}
+- API: {{ urls.api_base }}
+{% endif -%}
+{% if p.key_files is defined %}
+
+**Key Files:**
+| File | Purpose |
+|------|---------|
+{% for f in p.key_files -%}
+| `{{ f.path }}` | {{ f.purpose }} |
+{% endfor %}
+{% endif -%}
+{% if p.monetization is defined %}
+
+**Monetization:** {{ p.monetization }}
+{% endif -%}
+{% if p.brand_site_page is defined %}
+
+**Brand site page:** `{{ p.brand_site_page }}`
+{% endif -%}
+{% if p.api_routes is defined %}
+
+**API Routes:**
+| Method | Path | Purpose |
+|--------|------|---------|
+{% for r in p.api_routes -%}
+| {{ r.method }} | `{{ r.path }}` | {{ r.purpose }} |
+{% endfor %}
+{% endif -%}
+{% if p.viral_loop is defined %}
+
+**Viral loop:** {{ p.viral_loop }}
+{% endif -%}
+{% if p.stack is defined %}
+
+**Stack:** {{ p.stack }}
+{% endif -%}
+{% if p.key_file is defined %}
+
+**Key File:** `{{ p.key_file }}`
+{% endif -%}
+{% if p.endpoints is defined %}
+
+**Endpoints:**
+| Method | Path | Purpose |
+|--------|------|---------|
+{% for e in p.endpoints -%}
+| {{ e.method }} | `{{ e.path }}` | {{ e.purpose }} |
+{% endfor %}
+
+**Port:** {{ p.port }}
+{% endif -%}
+{% if p.location is defined %}
+
+**Location:** {{ p.location }}
+{% endif -%}
+{% if p.flow is defined %}
+
+**Flow:** {{ p.flow }}
+
+**Key Differentiator:** {{ p.differentiator }}
+
+**CLI:** `{{ p.cli }}`
+{% endif %}
+
+---
+{% endfor %}
+
+## 3. Shared Architecture & Patterns
+
+### 3.1 Backend Architecture (FastAPI)
+
+```
+backend/
+├── app/
+│   ├── api/v1/     # Route handlers (thin)
+│   ├── models/     # SQLAlchemy models
+│   ├── schemas/    # Pydantic request/response schemas
+│   ├── services/   # Business logic (fat)
+│   └── workers/    # Celery task definitions
+├── agents/         # Autonomous AI agents
+├── alembic/        # Database migrations
+└── tests/          # pytest test suite
+```
+
+**Pattern:** Fat service layer, thin routes. Routes just validate input (via Pydantic), call services, return responses.
+
+### 3.2 Layered Pattern (Every Feature)
+
+```
+api/v1/{resource}.py        → HTTP layer (validate + delegate)
+  └─ services/{service}.py   → Business logic (pure functions, static methods)
+       ├─ models/{model}.py  → Data layer (SQLAlchemy)
+       └─ schemas/{schema}.py → Contract layer (Pydantic)
+```
+
+### 3.3 Database
+- **PostgreSQL 16** via SQLAlchemy 2.0 async + asyncpg
+- Multi-tenant with `organization_id` on every table
+- Timestamps: `created_at`, `updated_at` on every model
+- Soft delete via `soft_deleted` boolean column where applicable
+- Migrations via Alembic (auto-generated)
+
+### 3.4 Authentication
+- JWT (HS256, 24h expiry)
+- Multi-tenant: `org_id` extracted from JWT via `get_current_user` dependency
+- Roles: `admin`, `member`, `viewer` (per-organization)
+- Protected routes via `require_role("admin")` decorator
+- No refresh tokens yet (planned)
+
+### 3.5 Task Queue
+- **Celery 5.4** with Redis broker
+- `run_async()` helper for bridging sync Celery tasks to async code
+- Beat schedule for periodic tasks (growth agent every 8h, auto-analysis)
+
+### 3.6 Monitoring & Observability
+- Prometheus metrics (planned, not fully wired)
+- Structured JSON logging via Python `logging` module
+- Sentry integration available (not yet configured in production)
+
+---
+
+## 4. Tech Stack Per Product
+
+{% for key, stack in tech_stack.items() if key != 'summary' %}
+### {{ stack.label }}
+
+```
+{% for item in stack.technologies -%}
+{{ "%-10s" | format(item.layer + ":") }} {{ item.tech }}
+{% endfor -%}
+```
+
+{% endfor %}
+---
+
+## 5. Code Conventions
+
+### Python (Backend)
+- **Python 3.12+** — use `str | None` syntax, `Self` return types
+- **Async first** — all database calls via `await db.execute()`, `await db.scalar()`
+- **Imports:** standard → third-party → local, one blank line between groups
+- **Type hints required** on all function signatures
+- **Docstrings:** Not required for obvious code, use `"""Brief description"""` for complex logic
+- **Naming:** `snake_case` for functions/vars, `PascalCase` for classes, `UPPER_CASE` for constants
+- **Services:** Static methods on a class (e.g., `StoreService.create_product(db=..., data=...)`)
+- **No comments** unless explaining a non-obvious decision
+- **Logging:** Use `logger = logging.getLogger(__name__)`, never `print()`
+
+### TypeScript (Frontend)
+- **TypeScript strict mode** — no `any` unless absolutely necessary
+- **Naming:** `camelCase` for functions/vars, `PascalCase` for components/types
+- **Imports:** Use `@/` path alias for project files
+- **Components:** Server components by default in Next.js App Router, `"use client"` only when needed
+- **State:** React state/hooks for local state, no Redux
+- **CSS:** Tailwind utility classes, avoid custom CSS files
+
+### Dart (Flutter)
+- **Dart 3.12+** — use `record` types, `switch` expressions
+- **State:** Provider pattern with `ChangeNotifier`
+- **Naming:** `camelCase` for everything, `PascalCase` for classes/types
+- **Files:** One class per file, file named after the class (snake_case)
+
+### Shell / PowerShell
+- **Bash for Linux** (deploy scripts, CI/CD)
+- **PowerShell for Windows** (VPS setup, installer)
+- **Error handling:** `set -e` in bash, `$ErrorActionPreference = 'Stop'` in PS
+- **Quoting:** Always quote paths with spaces
+
+---
+
+## 6. Design System
+
+### Colors (Dark Premium Theme)
+```
+{% for key, hex in design.colors.items() -%}
+{{ "%-14s" | format(key.replace('_', '-').title() + ":") }} {{ hex }} ({{ design.color_labels[key] }})
+{% endfor -%}
+```
+
+### Brand Site (getparakram.in)
+- Dark theme with gold accents
+- Apple-style typography (Inter font)
+- Smooth scroll, section animations (IntersectionObserver)
+- Mouse parallax on hero, particle effects
+
+### App UI (leads.getparakram.in)
+- Same dark theme + gold accents
+- Dashboard with stat cards, tables, charts
+- Mobile-responsive via Tailwind
+
+### VPS Installer
+- Black window + white text + metallic gold buttons
+- Apple-style rounded corners
+- Guided setup wizard (Welcome → Config → Install → Done)
+
+---
+
+## 7. Development Workflow
+
+### The Golden Rule
+**Tests must pass before commit.** Run `pytest -v --tb=short --ignore=tests/test_intelligence_api.py` from `backend/` before any backend commit.
+
+### Branch Strategy
+- `master` — production (protected, direct push only by admin)
+- `develop` — integration branch (push here for CI)
+- `feature/*` — feature branches (merge to develop via PR)
+
+### Commit Style
+- Prefix with type: `feat:`, `fix:`, `security:`, `test:`, `refactor:`, `docs:`
+- Include scope if applicable: `feat(store): add pagination`
+- One commit per logical change
+
+### Running the Stack
+
+**Full stack (Docker):**
+```bash
+docker compose up -d --build           # starts on localhost:8080
+```
+
+**Backend only:**
+```bash
+cd backend && uvicorn app.main:app --reload --port 8000
+```
+
+**Frontend only:**
+```bash
+cd frontend && npm run dev
+```
+
+**Brand site only:**
+```bash
+cd "Design Parakram Ecosystem Website (1)" && pnpm dev
+```
+
+**Tests:**
+```bash
+cd backend && pytest -v --tb=short --ignore=tests/test_intelligence_api.py
+```
+
+**Flutter:**
+```bash
+cd parakram_manager_app && flutter run -d windows
+```
+
+---
+
+## 8. Testing Philosophy
+
+### Backend (pytest)
+- **Unit tests** for all services (mocked DB)
+- **Integration tests** for all API endpoints (httpx.AsyncClient)
+- **No real network calls** — mock httpx, OpenAI, Groq, etc.
+- **Async tests** use `@pytest.mark.asyncio`
+- **Fixtures** in `conftest.py` (test DB session, test client, auth headers)
+- **Target:** >85% coverage on service layer
+
+### Frontend (Vitest)
+- Component tests for shared components
+- Page tests for critical user flows
+- Mock API calls via MSW or vi.mock
+
+### Flutter (flutter_test)
+- Widget tests for each screen
+- Unit tests for providers/models
+- Integration tests for critical flows (auth, store CRUD)
+
+---
+
+## 9. Deployment
+
+### CI/CD Pipeline
+```
+GitHub Push (main)
+  └─ CI (ci.yml) — Tests + Builds (backend tests, frontend build, brand site build)
+       └─ Deploy (deploy.yml)
+            ├─ Docker: Build & push to ghcr.io
+            ├─ Brand Site: wrangler pages deploy → getparakram.in
+            └─ VPS: SSH → docker compose pull && up -d (if VPS_ENABLED=true)
+```
+
+### Infrastructure
+- **VPS:** {{ infra.vps }}
+- **Brand Site:** {{ infra.brand_site }}
+- **CDN:** {{ infra.cdn }}
+- **Tunnel:** {{ infra.tunnel }}
+- **Registry:** {{ infra.registry }}
+
+### Required Secrets (GitHub)
+| Secret | Used By |
+|--------|---------|
+{% for s in deployment.secrets -%}
+| `{{ s.name }}` | {{ s.used_by }} |
+{% endfor %}
+### Docker Images
+- Tagged with `latest` and `<commit-sha>`
+- Stored in `ghcr.io/parakramtech/parakram-leads-*`
+
+---
+
+## 10. API Design
+
+### Base URL
+- Production: `{{ urls.api_base }}`
+- Local: `{{ urls.api_local }}`
+
+### Authentication
+- Header: `Authorization: Bearer <jwt_token>`
+- Org scope: Automatically derived from JWT
+
+### Common Response Format
+```json
+{
+  "detail": "Success message or error description"
+}
+```
+
+### Pagination
+- Query params: `?page=1&per_page=20`
+- Response includes total count metadata
+
+### Error Codes
+| Code | Meaning |
+|------|---------|
+| 401 | Unauthenticated (missing/expired JWT) |
+| 403 | Unauthorized (wrong role) |
+| 404 | Resource not found |
+| 422 | Validation error (Pydantic) |
+| 429 | Rate limited |
+| 500 | Internal server error |
+
+---
+
+## 11. Security Rules
+
+### MUST follow (non-negotiable)
+1. **Never hardcode secrets.** API keys, passwords, tokens always read from env vars.
+2. **No secrets in git.** `.env` is in `.gitignore`, verify with `git diff --cached` before commit.
+3. **File uploads** require MIME type validation + 10MB size limit (see `store.py` upload endpoint).
+4. **Webhooks** require auth header (`x-webhook-secret`) matching `WEBHOOK_SECRET` env var.
+5. **JWT `SECRET_KEY`** must be 32+ characters, no fallback default.
+6. **CORS** origins must be env-configurable via `CORS_ORIGINS` (comma-separated).
+7. **Inline secrets in code** — if you find one, move to env var immediately.
+8. **SQLAlchemy** — always use parameterized queries, never raw SQL with f-strings.
+9. **User input** — validate via Pydantic schemas, never trust raw request data.
+10. **Rate limiting** — Redis-based sliding window on auth and public endpoints.
+
+---
+
+## 12. Repository Map
+
+### `Parakramtech/Parakram-Leads` (Monorepo)
+
+```
+/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/           # FastAPI route handlers
+│   │   │   ├── auth.py       # Auth (login, register, Google OAuth)
+│   │   │   ├── leads.py      # Lead CRUD
+│   │   │   ├── outreach.py   # Message generation & sending
+│   │   │   ├── store.py      # Product store CRUD
+│   │   │   ├── webhooks.py   # Email/WhatsApp/webhook ingestion
+│   │   │   └── vps_subscription.py  # VPS license + Razorpay
+│   │   ├── models/           # SQLAlchemy models
+│   │   │   ├── lead.py       # Lead, Score, Analysis
+│   │   │   ├── store.py      # Product, Tier, Screenshot, Category
+│   │   │   ├── user.py       # User, Organization, Team
+│   │   │   └── message.py    # Outreach messages
+│   │   ├── schemas/          # Pydantic schemas
+│   │   ├── services/         # Business logic
+│   │   │   ├── scraper.py              # Web scraping
+│   │   │   ├── lead_scorer.py          # Website quality scoring
+│   │   │   ├── lead_intelligence.py    # AI analysis
+│   │   │   ├── outreach_generator.py   # Message generation
+│   │   │   ├── communicator.py         # Multi-channel send
+│   │   │   ├── store_service.py        # Store CRUD logic
+│   │   │   └── whatsapp_alert.py       # Alert system
+│   │   ├── workers/          # Celery tasks
+│   │   │   ├── celery_app.py           # Celery config + run_async helper
+│   │   │   ├── analysis_tasks.py       # Lead analysis
+│   │   │   ├── outreach_tasks.py       # Message sending
+│   │   │   ├── linkedin_tasks.py       # LinkedIn outreach
+│   │   │   └── reporting_tasks.py      # Scheduled reports
+│   │   └── config.py         # App configuration (ALL env vars)
+│   ├── agents/
+│   │   ├── parakram_growth_agent.py    # Autonomous customer acquisition
+│   │   ├── groq_client.py             # Groq LLM wrapper (free)
+│   │   ├── digital_scorecard.py       # Viral website audit card
+│   │   └── tasks.py                   # Celery beat tasks for agent
+│   ├── alembic/              # DB migrations
+│   ├── tests/                # pytest test suite
+│   └── run_growth_agent.py   # CLI runner for growth agent
+│
+├── frontend/
+│   ├── src/
+│   │   ├── app/              # Next.js App Router pages
+│   │   ├── components/       # Shared React components
+│   │   └── lib/              # Utilities, API client
+│   └── Dockerfile
+│
+├── whatsapp-bridge/
+│   ├── src/index.ts          # Baileys WhatsApp bridge
+│   └── Dockerfile
+│
+├── windows-vps/
+│   ├── installer/            # Python/customtkinter EXE
+│   │   ├── app.py            # Main installer GUI
+│   │   ├── core/             # Setup engine, API client
+│   │   ├── ui/               # UI screens
+│   │   ├── theme.py          # Black/white/gold styling
+│   │   └── build.py          # PyInstaller build script
+│   └── setup-vps.ps1         # Legacy PS1 automation
+│
+├── Design Parakram Ecosystem Website (1)/
+│   ├── src/app/              # Vite + vanilla TS brand site
+│   │   ├── pages/            # Site pages (Home, Store, Game, etc.)
+│   │   └── components/       # Shared components
+│   └── dist/                 # Built site (deployed to Cloudflare Pages)
+│
+├── scripts/
+│   └── deploy.sh             # VPS deploy automation
+│
+├── docker-compose.yml        # Dev stack
+├── docker-compose.prod.yml   # Production stack
+├── .github/workflows/        # CI/CD pipelines
+│   ├── ci.yml                # Test + build
+│   └── deploy.yml            # Build images + deploy
+└── AGENTS.md                 # This repo's per-project agent context
+```

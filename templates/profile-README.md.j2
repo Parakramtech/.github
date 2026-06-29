@@ -1,0 +1,66 @@
+# :rocket: {{ org.name }}
+
+**{{ org.tagline }}** Parakram builds AI-powered products that help SMBs discover, engage, and convert customers — and turn any Windows laptop into a production server.
+
+---
+
+## Product Lines
+
+| Product | What It Does | Status |
+|---------|-------------|--------|
+{% for p in products -%}
+| **{{ p.name }}** | {{ p.short_description }} | {{ status_map[p.status] }} |
+{% endfor %}
+
+---
+
+## Quick Links
+
+| Resource | URL |
+|----------|-----|
+| **Brand Site** | [getparakram.in]({{ urls.brand_site }}) |
+| **App (Leads)** | [leads.getparakram.in]({{ urls.app }}) |
+| **Organization** | [github.com/Parakramtech]({{ org.github_url }}) |
+
+---
+
+## Tech Stack (Across Products)
+
+| Layer | Technology |
+|-------|-----------|
+{% for item in tech_stack.summary -%}
+| {{ item.layer }} | {{ item.tech }} |
+{% endfor %}
+
+---
+
+## Architecture
+
+```mermaid
+graph TB
+    subgraph Cloudflare
+        CF[CDN + Tunnel + Pages]
+        W[Workers]
+    end
+    subgraph VPS
+        NGINX --> API[FastAPI Backend]
+        API --> DB[(PostgreSQL)]
+        API --> RD[(Redis)]
+        CQ[Celery Workers] --> RD
+        CQ --> DB
+    end
+    subgraph Client
+        FE[Next.js Frontend]
+        MO[Flutter Mobile]
+        WB[WhatsApp Bridge]
+        VI[VPS Installer]
+    end
+    FE --> CF --> API
+    MO --> CF --> API
+    WB --> API
+    VI --> API
+```
+
+---
+
+> **Mission:** {{ org.mission }}

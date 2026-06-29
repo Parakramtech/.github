@@ -16,8 +16,9 @@
 8. [Testing Philosophy](#8-testing-philosophy)
 9. [Deployment](#9-deployment)
 10. [API Design](#10-api-design)
-11. [Security Rules](#11-security-rules)
-12. [Repository Map](#12-repository-map)
+11. [Error Handling](#11-error-handling)
+12. [Security Rules](#12-security-rules)
+13. [Repository Map](#13-repository-map)
 
 ---
 
@@ -300,6 +301,7 @@ Platforms: Android + Windows (cross-platform)
 - **Services:** Static methods on a class (e.g., `StoreService.create_product(db=..., data=...)`)
 - **No comments** unless explaining a non-obvious decision
 - **Logging:** Use `logger = logging.getLogger(__name__)`, never `print()`
+- **Error handling:** Never use bare `except:` or `except Exception: pass`. See [Section 11](#11-error-handling) for full rules.
 
 ### TypeScript (Frontend)
 - **TypeScript strict mode** — no `any` unless absolutely necessary
@@ -308,6 +310,7 @@ Platforms: Android + Windows (cross-platform)
 - **Components:** Server components by default in Next.js App Router, `"use client"` only when needed
 - **State:** React state/hooks for local state, no Redux
 - **CSS:** Tailwind utility classes, avoid custom CSS files
+- **Error handling:** Always propagate API errors to UI (toast/error boundary). Never swallow with empty `.catch(() => {})`. See [Section 11](#11-error-handling).
 
 ### Dart (Flutter)
 - **Dart 3.12+** — use `record` types, `switch` expressions
@@ -318,7 +321,7 @@ Platforms: Android + Windows (cross-platform)
 ### Shell / PowerShell
 - **Bash for Linux** (deploy scripts, CI/CD)
 - **PowerShell for Windows** (VPS setup, installer)
-- **Error handling:** `set -e` in bash, `$ErrorActionPreference = 'Stop'` in PS
+- **Error handling:** `set -e` in bash, `$ErrorActionPreference = 'Stop'` in PS. Use `set -o pipefail` alongside `set -e` so pipe failures propagate.
 - **Quoting:** Always quote paths with spaces
 
 ---
@@ -491,7 +494,192 @@ GitHub Push (main)
 
 ---
 
-## 11. Security Rules
+## 11. Error Handling
+
+### Core Principles (Non-Negotiable)
+1. **Never silently swallow errors.** Every `try/except` or `.catch()` must either re-raise, log with context, or return a meaningful error to the caller.
+2. **Fail loudly in development, gracefully in production.** Unhandled errors should crash locally to surface bugs early; in production, return structured error responses and log the full traceback.
+3. **Propagate, don't suppress.** If a function cannot handle an error meaningfully, let it propagate to the caller.
+4. **Log at the boundary, not everywhere.** Log errors once at the outermost handler (route, task, CLI entrypoint), not in every nested function.
+
+### Python / FastAPI
+
+#### Forbidden Patterns
+```python
+# NEVER — silently swallows all errors
+try:
+    do_something()
+except Exception:
+    pass
+
+# NEVER — catches too broadly without re-raising
+try:
+    result = await service.process(data)
+except Exception as e:
+    logger.error(f"Error: {e}")
+    return None  # caller has no idea something failed
+
+# NEVER — bare except catches SystemExit, KeyboardInterrupt
+try:
+    risky_operation()
+except:
+    handle_error()
+```
+
+#### Required Patterns
+```python
+# Catch specific exceptions, log with context, propagate or return error response
+try:
+    result = await external_api.call(payload)
+except httpx.TimeoutException as e:
+    logger.warning("External API timeout for payload_id=%s: %s", payload.id, e)
+    raise ServiceUnavailableError("External API timed out") from e
+except httpx.HTTPStatusError as e:
+    logger.error("External API returned %d for payload_id=%s", e.response.status_code, payload.id)
+    raise
+
+# Route handlers: use HTTPException for client errors, let 500s propagate to global handler
+@router.post("/leads")
+async def create_lead(data: LeadCreate, db: AsyncSession = Depends(get_db)):
+    try:
+        return await LeadService.create(db=db, data=data)
+    except DuplicateLeadError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    # Don't catch generic Exception here — let the global exception handler deal with 500s
+
+# If you must catch broadly (e.g., top-level task), always log + re-raise or return error
+try:
+    await pipeline.run()
+except Exception:
+    logger.exception("Pipeline failed unexpectedly")  # .exception() logs full traceback
+    raise
+```
+
+#### Custom Exception Hierarchy
+```python
+# app/exceptions.py — define domain exceptions, never raise raw Exception()
+class ParakramError(Exception):
+    """Base for all Parakram domain errors."""
+
+class NotFoundError(ParakramError):
+    """Resource does not exist."""
+
+class ValidationError(ParakramError):
+    """Business logic validation failure (distinct from Pydantic 422)."""
+
+class ExternalServiceError(ParakramError):
+    """Upstream dependency (API, DB, cache) failed."""
+
+class ServiceUnavailableError(ExternalServiceError):
+    """Upstream dependency is unreachable or timed out."""
+```
+
+#### Global Exception Handler (FastAPI)
+```python
+# app/main.py — catches unhandled exceptions, returns structured 500 responses
+@app.exception_handler(ParakramError)
+async def parakram_error_handler(request: Request, exc: ParakramError):
+    status_map = {NotFoundError: 404, ValidationError: 400, ServiceUnavailableError: 503}
+    status = status_map.get(type(exc), 500)
+    return JSONResponse(status_code=status, content={"detail": str(exc)})
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+```
+
+### Celery Tasks
+
+```python
+# NEVER — task fails silently, no retry, no alert
+@celery_app.task
+def process_lead(lead_id: int):
+    try:
+        run_async(LeadService.analyze(lead_id))
+    except Exception:
+        pass  # lead is now stuck in "processing" state forever
+
+# REQUIRED — explicit retry, logging, dead-letter behavior
+@celery_app.task(bind=True, max_retries=3, default_retry_delay=60)
+def process_lead(self, lead_id: int):
+    try:
+        run_async(LeadService.analyze(lead_id))
+    except ExternalServiceError as e:
+        logger.warning("Retrying lead %d analysis (attempt %d): %s", lead_id, self.request.retries, e)
+        raise self.retry(exc=e)
+    except Exception:
+        logger.exception("Permanent failure analyzing lead %d", lead_id)
+        raise  # moves to dead-letter queue after max_retries
+```
+
+### TypeScript / Next.js
+
+```typescript
+// NEVER — silently swallows, UI shows nothing
+try {
+  const res = await fetch("/api/leads");
+  const data = await res.json();
+} catch (e) {
+  // empty catch — user sees stale/blank state
+}
+
+// NEVER — ignores non-2xx responses
+const res = await fetch("/api/leads");
+const data = await res.json(); // could be an error body
+
+// REQUIRED — check response status, propagate to UI
+async function fetchLeads(): Lead[] {
+  const res = await fetch("/api/leads");
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: "Unknown error" }));
+    throw new ApiError(res.status, body.detail);
+  }
+  return res.json();
+}
+
+// Component-level: show error state, don't swallow
+const [error, setError] = useState<string | null>(null);
+useEffect(() => {
+  fetchLeads()
+    .then(setLeads)
+    .catch((e: ApiError) => setError(e.message));
+}, []);
+```
+
+### Shell Scripts
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail  # exit on error, undefined vars, pipe failures
+
+# NEVER — hides failures
+command_that_might_fail || true
+
+# If you intentionally allow failure, document why and handle the exit code
+if ! docker compose pull 2>/dev/null; then
+  echo "ERROR: Failed to pull images" >&2
+  exit 1
+fi
+```
+
+### Anti-Patterns Checklist
+
+| Anti-Pattern | Fix |
+|---|---|
+| `except Exception: pass` | Remove `pass`, log + re-raise or return error |
+| `except Exception as e: return None` | Raise a domain exception or HTTPException |
+| Bare `except:` | Always specify the exception type |
+| `.catch(() => {})` in JS/TS | Show error toast or propagate to error boundary |
+| `|| true` in shell without comment | Handle the failure explicitly or remove |
+| `logger.error(e)` without re-raise at service boundary | Either re-raise for the caller or return a structured error |
+| Catching at every layer (route + service + util) | Catch once at the outermost boundary |
+| `try/except` around entire function body | Narrow the scope to the specific risky operation |
+| Returning default/fallback data on error without logging | Log a warning so failures are visible in monitoring |
+
+---
+
+## 12. Security Rules
 
 ### MUST follow (non-negotiable)
 1. **Never hardcode secrets.** API keys, passwords, tokens always read from env vars.
@@ -507,7 +695,7 @@ GitHub Push (main)
 
 ---
 
-## 12. Repository Map
+## 13. Repository Map
 
 ### `Parakramtech/Parakram-Leads` (Monorepo)
 

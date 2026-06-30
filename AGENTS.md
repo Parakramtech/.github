@@ -145,16 +145,7 @@ Self-hosted WhatsApp messaging bridge using Baileys (WebSocket-based WhatsApp We
 
 **Key File:** `whatsapp-bridge/src/index.ts`
 
-**Endpoints:**
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | `/qr` | Get current QR as JSON |
-| GET | `/qr/image` | Get QR as PNG image |
-| GET | `/status` | Connection status |
-| POST | `/send` | Send WhatsApp message |
-| POST | `/disconnect` | Disconnect session |
-
-**Port:** 4000 (internally), proxied via Nginx at `/ws`
+**Access:** Internal-only service proxied via Nginx. Endpoints handle QR authentication, status checks, message sending, and session management. Not exposed publicly.
 
 ---
 
@@ -170,7 +161,7 @@ Mario-style 2D platformer game built with Kaboom.js. Brand awareness tool embedd
 ### 2.8 Parakram Growth Agent (🟢 Live)
 **Repo:** `Parakramtech/Parakram-Leads` (under `backend/agents/`)
 
-Autonomous AI agent that uses Parakram's own platform to acquire customers. Runs on Celery Beat every 8 hours.
+Autonomous AI agent that uses Parakram's own platform to acquire customers. Runs periodically via Celery Beat.
 
 **Flow:** Discover → Analyze digital gaps → Generate personalized outreach → Create lead in system → Generate viral scorecard
 
@@ -216,21 +207,20 @@ api/v1/{resource}.py        → HTTP layer (validate + delegate)
 - Migrations via Alembic (auto-generated)
 
 ### 3.4 Authentication
-- JWT (HS256, 24h expiry)
+- JWT-based authentication with short-lived tokens
 - Multi-tenant: `org_id` extracted from JWT via `get_current_user` dependency
 - Roles: `admin`, `member`, `viewer` (per-organization)
 - Protected routes via `require_role("admin")` decorator
-- No refresh tokens yet (planned)
 
 ### 3.5 Task Queue
 - **Celery 5.4** with Redis broker
 - `run_async()` helper for bridging sync Celery tasks to async code
-- Beat schedule for periodic tasks (growth agent every 8h, auto-analysis)
+- Beat schedule for periodic tasks (growth agent, auto-analysis)
 
 ### 3.6 Monitoring & Observability
-- Prometheus metrics (planned, not fully wired)
+- Prometheus metrics integration
 - Structured JSON logging via Python `logging` module
-- Sentry integration available (not yet configured in production)
+- Sentry error tracking integration
 
 ---
 
@@ -246,10 +236,10 @@ Cache:    Redis 7 (alpine)
 Queue:    Celery 5.4 + Redis
 AI:       OpenAI GPT-4o, Groq (llama-3.3-70b-versatile)
 Scraping: Playwright, httpx, BeautifulSoup
-Auth:     JWT (HS256, python-jose)
-WhatsApp: Baileys (Node.js bridge on port 4000)
+Auth:     JWT (python-jose)
+WhatsApp: Baileys (Node.js bridge)
 Deploy:   Docker Compose, Nginx reverse proxy
-CI/CD:    GitHub Actions → ghcr.io → VPS
+CI/CD:    GitHub Actions → container registry → VPS
 Tests:    pytest (async), hypothesis, Faker
 ```
 
@@ -273,7 +263,7 @@ Runtime:   Node.js 18+
 Framework: Express.js
 Library:   @whiskeysockets/baileys (WhatsApp Web protocol)
 Features:  QR auth, message send, connection state, auto-reconnect
-Deploy:    Docker container, port 4000
+Deploy:    Docker container (internal service)
 ```
 
 ### Parakram Manager (Mobile — 🔧 Building)
@@ -378,12 +368,12 @@ Success:      #44cc44
 
 **Full stack (Docker):**
 ```bash
-docker compose up -d --build           # starts on localhost:8080
+docker compose up -d --build
 ```
 
 **Backend only:**
 ```bash
-cd backend && uvicorn app.main:app --reload --port 8000
+cd backend && uvicorn app.main:app --reload
 ```
 
 **Frontend only:**
@@ -435,29 +425,25 @@ cd parakram_manager_app && flutter run -d windows
 ### CI/CD Pipeline
 ```
 GitHub Push (main)
-  └─ CI (ci.yml) — Tests + Builds (backend tests, frontend build, brand site build)
-       └─ Deploy (deploy.yml)
-            ├─ Docker: Build & push to ghcr.io
-            ├─ Brand Site: wrangler pages deploy → getparakram.in
-            └─ VPS: SSH → docker compose pull && up -d (if VPS_ENABLED=true)
+  └─ CI — Tests + Builds (backend tests, frontend build, brand site build)
+       └─ Deploy
+            ├─ Docker: Build & push to container registry
+            ├─ Brand Site: Deploy to Cloudflare Pages
+            └─ VPS: Automated deployment via SSH
 ```
 
 ### Infrastructure
-- **VPS:** Oracle Cloud Free Tier (4 OCPU, 24GB RAM, Ubuntu 22.04)
 - **Brand Site:** Cloudflare Pages (getparakram.in)
 - **CDN:** Cloudflare (proxied DNS)
 - **Tunnel:** Cloudflare Tunnel for Windows VPS products
-- **Registry:** GitHub Container Registry (ghcr.io)
+- Infrastructure details are documented privately in the deployment repo
 
 ### Required Secrets (GitHub)
-| Secret | Used By |
-|--------|---------|
-| `CLOUDFLARE_API_TOKEN` | Brand site deploy |
-| `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` | VPS deploy |
+All deployment credentials are stored as GitHub Actions secrets. See the private repo's CI/CD configuration for the full list.
 
 ### Docker Images
 - Tagged with `latest` and `<commit-sha>`
-- Stored in `ghcr.io/parakramtech/parakram-leads-*`
+- Stored in the organization's private container registry
 
 ---
 
@@ -465,11 +451,11 @@ GitHub Push (main)
 
 ### Base URL
 - Production: `https://leads.getparakram.in/api/v1`
-- Local: `http://localhost:8000/api/v1`
+- Local: Configured via environment variables
 
 ### Authentication
-- Header: `Authorization: Bearer <jwt_token>`
-- Org scope: Automatically derived from JWT
+- Header: `Authorization: Bearer <token>`
+- Org scope: Automatically derived from token claims
 
 ### Common Response Format
 ```json
@@ -684,14 +670,14 @@ fi
 ### MUST follow (non-negotiable)
 1. **Never hardcode secrets.** API keys, passwords, tokens always read from env vars.
 2. **No secrets in git.** `.env` is in `.gitignore`, verify with `git diff --cached` before commit.
-3. **File uploads** require MIME type validation + 10MB size limit (see `store.py` upload endpoint).
-4. **Webhooks** require auth header (`x-webhook-secret`) matching `WEBHOOK_SECRET` env var.
-5. **JWT `SECRET_KEY`** must be 32+ characters, no fallback default.
-6. **CORS** origins must be env-configurable via `CORS_ORIGINS` (comma-separated).
+3. **File uploads** require MIME type validation + size limits.
+4. **Webhooks** require authenticated headers with secret verification.
+5. **JWT signing keys** must meet minimum length requirements, no fallback defaults.
+6. **CORS** origins must be env-configurable, not hardcoded.
 7. **Inline secrets in code** — if you find one, move to env var immediately.
 8. **SQLAlchemy** — always use parameterized queries, never raw SQL with f-strings.
 9. **User input** — validate via Pydantic schemas, never trust raw request data.
-10. **Rate limiting** — Redis-based sliding window on auth and public endpoints.
+10. **Rate limiting** — applied on auth and public endpoints.
 
 ---
 
